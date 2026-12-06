@@ -97,6 +97,35 @@ describe('Table', () => {
     await page.close();
   });
 
+  it('styles semantic row headers like other body cells without changing column headers', async () => {
+    const page = await open(
+      table('', '<tr data-part="expansion" hidden><td colspan="2">More</td></tr>')
+        .replace('<td id="first"', '<th scope="row" id="first"')
+        .replace('</button></td>', '</button></th>')
+        .replace(
+          '<td id="last" data-scope="table" data-part="cell">B</td>',
+          '<th scope="row" id="last" data-scope="table" data-part="cell">B</th>',
+        ),
+    );
+
+    for (const property of ['height', 'padding-inline-start', 'font-weight', 'background-color']) {
+      expect(await style(page, '#first', property)).toBe(await style(page, '#numeric', property));
+    }
+    expect(await style(page, '#first', 'text-align')).toBe('start');
+    expect(await style(page, '#head', 'font-size')).toBe('12px');
+    expect(await style(page, '#first', 'border-block-end-width')).toBe('1px');
+    expect(await style(page, '#last', 'border-block-end-width')).toBe('0px');
+
+    await page.locator('#selected').hover();
+    expect(await style(page, '#first', 'background-image')).not.toBe('none');
+    expect(await style(page, '#first', 'background-image')).toBe(
+      await style(page, '#numeric', 'background-image'),
+    );
+    await page.locator('#selected').evaluate((row) => row.setAttribute('aria-hidden', 'true'));
+    expect(await style(page, '#first', 'background-image')).toBe('none');
+    await page.close();
+  });
+
   it('turns the open chevron down, mirrored in RTL', async () => {
     const ltr = await open(table());
     expect(await style(ltr, '#expand svg', 'rotate')).toBe('90deg');
